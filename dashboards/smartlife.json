@@ -1,37 +1,86 @@
 {
   "__inputs": [],
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "graphTooltip": 1,
   "id": null,
   "links": [],
   "panels": [
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "description": "Live state of every unit. sourced from the datapoints the exporter maps.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "0": { "text": "off", "color": "gray" } }, "type": "value", "pattern": "" },
-            { "options": { "1": { "text": "on", "color": "green" } }, "type": "value", "pattern": "" }
+            {
+              "options": {
+                "0": {
+                  "text": "off",
+                  "color": "gray"
+                }
+              },
+              "type": "value",
+              "pattern": ""
+            },
+            {
+              "options": {
+                "1": {
+                  "text": "on",
+                  "color": "green"
+                }
+              },
+              "type": "value",
+              "pattern": ""
+            }
           ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "gray", "value": null },
-              { "color": "green", "value": 1 }
+              {
+                "color": "gray",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
             ]
           }
         },
         "overrides": []
       },
-      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
       "id": 1,
-      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
       "pluginVersion": "11.0.0",
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "smartlife_ac_power",
           "legendFormat": "{{unit}}",
           "refId": "A"
@@ -41,21 +90,46 @@
       "type": "stat"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "description": "Room temperature and setpoint per unit.",
-      "fieldConfig": { "defaults": { "unit": "celsius" }, "overrides": [] },
-      "gridPos": { "h": 9, "w": 12, "x": 6, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 6,
+        "y": 0
+      },
       "id": 2,
-      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true } },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "smartlife_ac_current_temp_celsius",
           "legendFormat": "{{unit}} room",
           "refId": "A"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "smartlife_ac_setpoint_celsius",
           "legendFormat": "{{unit}} setpoint",
           "refId": "B"
@@ -65,14 +139,38 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "description": "Active mode per unit. The active label holds 1.",
-      "gridPos": { "h": 9, "w": 6, "x": 18, "y": 0 },
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
       "id": 3,
-      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "name"
+      },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "smartlife_ac_mode == 1",
           "legendFormat": "{{unit}} {{mode}}",
           "refId": "A"
@@ -82,23 +180,64 @@
       "type": "stat"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "description": "Poll health per unit. 0 means the last poll failed; the unit is off the LAN or the app holds the socket.",
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            { "options": { "0": { "text": "down", "color": "red" } }, "type": "value", "pattern": "" },
-            { "options": { "1": { "text": "up", "color": "green" } }, "type": "value", "pattern": "" }
+            {
+              "options": {
+                "0": {
+                  "text": "down",
+                  "color": "red"
+                }
+              },
+              "type": "value",
+              "pattern": ""
+            },
+            {
+              "options": {
+                "1": {
+                  "text": "up",
+                  "color": "green"
+                }
+              },
+              "type": "value",
+              "pattern": ""
+            }
           ]
         },
         "overrides": []
       },
-      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 5 },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 5
+      },
       "id": 4,
-      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "smartlife_ac_scrape_success",
           "legendFormat": "{{unit}}",
           "refId": "A"
@@ -108,14 +247,31 @@
       "type": "stat"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "description": "Raw datapoints of every unit. used to verify the DP map against the vendor app display.",
-      "gridPos": { "h": 8, "w": 18, "x": 6, "y": 9 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Raw datapoints of every unit. dp20 is tenths of a degree, so it sits near 200, not near 20. Use them to verify the DP map against the vendor app display.",
+      "gridPos": {
+        "h": 8,
+        "w": 18,
+        "x": 6,
+        "y": 9
+      },
       "id": 5,
-      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true } },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
       "targets": [
         {
-          "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "smartlife_ac_dp",
           "legendFormat": "{{unit}} dp{{dp}}",
           "refId": "A"
@@ -127,7 +283,10 @@
   ],
   "refresh": "1m",
   "schemaVersion": 39,
-  "tags": ["airco", "smartlife-exporter"],
+  "tags": [
+    "airco",
+    "smartlife-exporter"
+  ],
   "templating": {
     "list": [
       {
@@ -143,7 +302,10 @@
       }
     ]
   },
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "timezone": "Europe/Amsterdam",
   "title": "Air conditioners",
   "uid": "smartlife-ac",
