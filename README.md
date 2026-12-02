@@ -76,7 +76,18 @@ Example `TUYA_KEYS_JSON`:
 | `smartlife_ac_scrape_duration_seconds` | Duration of the last poll. |
 | `smartlife_ac_last_success_timestamp_seconds` | Unix time of the last successful poll. |
 
-The Grafana dashboard in `dashboards/` uses these metrics. CI parses every dashboard query with promtool.
+The Grafana dashboard in `dashboards/` uses these metrics. CI parses every dashboard query with promtool. A combined dashboard, **Home Climate**, also shows the airco next to the IKEA DIRIGERA air quality: see [Yornik/dirigera-grafana-dashboard](https://github.com/Yornik/dirigera-grafana-dashboard).
+
+## Dashboard
+
+**Air conditioners**, UID `smartlife-ac`, from `dashboards/smartlife.json`:
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/dashboard-light.png">
+  <img alt="The Air conditioners dashboard, rendered with composed test data" src="docs/dashboard-dark.png" width="800">
+</picture>
+
+The screenshot shows 2 units in heat season: mode, power, the sensed temperature and the setpoint, the poll health, and the raw datapoints. The test data composes an offline Bedroom unit. The Scrape tile then shows 1 unit down.
 
 ## Getting the local keys
 
