@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0 (2026-12-02)
+
+
+### Features
+
+* poll Tuya air conditioners and export Prometheus metrics ([5b5d902](https://github.com/Yornik/smartlife-exporter/commit/5b5d9021def516a0493e94a3895b33461100d82aeb05091f18e256242779cb77))
+* Tuya air conditioner exporter with house CI, release and Renovate ([92a9330](https://github.com/Yornik/smartlife-exporter/commit/92a933086f1faea79c86d49c9d8e510246497178e1fd49b63797f0d474ec9432))
+
+
+### Bug Fixes
+
+* bootstrap the release-please manifest ([d2225a1](https://github.com/Yornik/smartlife-exporter/commit/d2225a133512d23c16cbb7c9a5468c43392e59f91e7498ee8c0cb01a9e733cd2))
+* bootstrap the release-please manifest ([aa38740](https://github.com/Yornik/smartlife-exporter/commit/aa38740ada725212e71c9f1477ad1bfa4dd87c4c392ce201537691db70d4154c))
