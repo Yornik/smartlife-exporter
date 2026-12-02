@@ -1,6 +1,25 @@
 # smartlife-exporter
 
-Tuya devices exporter to Prometheus. The exporter polls air conditioners on the local network. It serves the state as Prometheus metrics. No cloud service sits in the polling path.
+`smartlife-exporter` polls Tuya air conditioners on the local network. It serves the state as Prometheus metrics. No cloud service sits in the polling path.
+
+[![CI](https://github.com/Yornik/smartlife-exporter/actions/workflows/ci.yaml/badge.svg)](https://github.com/Yornik/smartlife-exporter/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/Yornik/smartlife-exporter?sort=semver&display_name=tag)](https://github.com/Yornik/smartlife-exporter/releases)
+[![License: MIT](https://img.shields.io/github/license/Yornik/smartlife-exporter)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.15-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Image](https://img.shields.io/badge/image-ghcr.io%2Fyornik%2Fsmartlife--exporter-2496ED?logo=docker)](https://github.com/Yornik/smartlife-exporter/pkgs/container/smartlife-exporter)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-1A8FEE?logo=renovatebot)](.github/renovate.json)
+
+> [!WARNING]
+> **The local key of a device is a credential.** Anyone with the key and
+> access to the network reads the device state and sends commands to the
+> device. Keep the keys in an encrypted secret. Do not put them in git,
+> logs, or screenshots. Pairing a device again gives it a new key.
+
+> [!IMPORTANT]
+> **Unofficial project.** This is a personal free-time project. It is not
+> made, endorsed, sponsored, or supported by Tuya Inc. or Olimpia
+> Splendid S.p.A. The author owns the devices he runs this exporter
+> against. See [Disclaimer & trademarks](#disclaimer--trademarks).
 
 ## How it works
 
@@ -8,9 +27,9 @@ Tuya devices exporter to Prometheus. The exporter polls air conditioners on the 
 - It polls every device on a fixed interval. See "Metrics".
 - It serves `/metrics`, `/healthz` and `/readyz` on port 8080.
 
-The exporter uses `tinytuya`. Tuya protocol 3.1 through 3.5 is supported.
+The exporter uses `tinytuya`. It supports Tuya protocol 3.1 through 3.5.
 
-A Tuya device holds one local TCP connection. The exporter keeps its socket open between polls. It drops the socket on failure and reconnects on the next poll. A phone app on the same network can take the socket for a short time. The exporter marks the unit down and recovers on the next poll.
+A Tuya device holds one local TCP connection. The exporter keeps its socket open between polls. It drops the socket on failure and reconnects on the next poll. A phone app on the same network can take the socket for a short time. The exporter then marks the unit down and recovers on the next poll.
 
 ## Configuration
 
@@ -51,7 +70,7 @@ Example `TUYA_KEYS_JSON`:
 | `smartlife_ac_fan_speed` | Fan speed per label. The active label holds 1. |
 | `smartlife_ac_setpoint_celsius` | Target temperature. |
 | `smartlife_ac_current_temp_celsius` | Room temperature. |
-| `smartlife_ac_dp` | Raw datapoint value, exported as received. |
+| `smartlife_ac_dp` | Raw datapoint value, as received. |
 | `smartlife_ac_dp_string` | String datapoint. The seen value holds 1. |
 | `smartlife_ac_scrape_success` | 1 when the last poll succeeded. |
 | `smartlife_ac_scrape_duration_seconds` | Duration of the last poll. |
@@ -68,7 +87,7 @@ pip install tinytuya
 python -m tinytuya wizard
 ```
 
-The wizard asks for the Tuya IoT platform access id and secret. It writes `devices.json`. That file contains the local keys. Keep it out of version control. A device gets a new key when it is paired again.
+The wizard asks for the Tuya IoT platform access id and secret. It writes `devices.json`. That file contains the local keys. Keep it out of version control. Pairing a device again gives it a new key.
 
 ## Running locally
 
@@ -80,3 +99,16 @@ TUYA_DEVICES_JSON='[...]' TUYA_KEYS_JSON='{...}' PYTHONPATH=src python -m smartl
 ## Releases
 
 CI runs lint, tests, dashboard checks, a dependency audit and an image smoke test on every change. Release-please cuts a release from Conventional Commits on main. The release workflow builds the image and pushes it to `ghcr.io/yornik/smartlife-exporter` with the release tag.
+
+## Disclaimer & trademarks
+
+This is an independent, personal project. The author builds it in his own time, on his own equipment.
+
+- Tuya, Smart Life and Tuya Smart are trademarks of Tuya Inc.
+- Olimpia Splendid, OS Home and the product names on
+  [olimpiasplendid.it](https://www.olimpiasplendid.it/) are trademarks of
+  Olimpia Splendid S.p.A.
+- This project is not affiliated with, associated with, endorsed by or
+  sponsored by these companies. The author speaks only for himself.
+
+This project talks to devices with the Tuya local protocol. Tuya can change the protocol or the cloud behavior at any time. Such a change can break this exporter without notice. The MIT license applies. You use this project at your own risk.
