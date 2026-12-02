@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/Yornik/smartlife-exporter/compare/v1.0.0...v1.0.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **dashboard:** mode tile label, dashboard screenshots in the README ([5939934](https://github.com/Yornik/smartlife-exporter/commit/5939934b506b7879a682f31c63be4a06e6758c57f9f8c9897636cc7535bd311d))
+* **dashboard:** show the mode name without the value 1 ([64a7188](https://github.com/Yornik/smartlife-exporter/commit/64a7188334207cc21fcb37086aae8d29488b9714413811abf77bacc08d4f1192))
+
 ## 1.0.0 (2026-12-02)
 
 
