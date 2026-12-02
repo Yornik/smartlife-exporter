@@ -1,0 +1,156 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Renovate keeps every dependency current and merges updates itself once all CI checks pass.",
+    "PR titles are Conventional Commits; the type decides what release-please does with them:",
+    "deps: runtime packages in the shipped image (patch release, listed under Dependencies);",
+    "test(deps): dev-packages, CI tools and actions (no release).",
+    "A 7-day minimum release age lets the ecosystem catch broken or malicious releases first; security fixes skip it."
+  ],
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigestsToSemver",
+    "docker:pinDigests",
+    ":semanticCommits"
+  ],
+  "timezone": "Europe/Amsterdam",
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": true,
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "platformAutomerge": false,
+  "ignoreTests": false,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "minimumReleaseAge": null,
+    "automerge": true,
+    "labels": [
+      "security"
+    ]
+  },
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "Runtime packages in the shipped image (requirements.txt): deps: (patch release).",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchFileNames": [
+        "requirements.txt"
+      ],
+      "semanticCommitType": "deps",
+      "semanticCommitScope": null
+    },
+    {
+      "description": "Dev-packages (requirements-dev.txt) do not enter the image: test(deps), no release.",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchFileNames": [
+        "requirements-dev.txt"
+      ],
+      "semanticCommitType": "test",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "GitHub Actions: ci(deps), no release; non-major updates grouped.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "semanticCommitType": "ci",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Container base image (Dockerfile): ci(deps), no release. The digest moves with the tag.",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "semanticCommitType": "ci",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Runtime packages move together in one PR: the exporter is only two packages.",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchFileNames": [
+        "requirements.txt"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Runtime packages"
+    },
+    {
+      "description": "Tools pinned in workflows: ci(deps), no release; grouped.",
+      "matchDepNames": [
+        "pip-audit",
+        "googleapis/release-please",
+        "prometheus/prometheus",
+        "hadolint/hadolint",
+        "rhysd/actionlint"
+      ],
+      "groupName": "CI tools",
+      "semanticCommitType": "ci",
+      "semanticCommitScope": "deps"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "promtool, pinned by release tag in checks.yaml.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "datasource=github-releases depName=prometheus/prometheus\\n\\s*PROMETHEUS_VERSION: (?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "prometheus/prometheus",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "pip-audit (CI).",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "pip install pip-audit==(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "pip-audit",
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "PYTHON_VERSION in checks.yaml, kept equal to the Dockerfile base tag.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/",
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "PYTHON_VERSION: '(?<currentValue>\\d+\\.\\d+)'",
+        "FROM python:(?<currentValue>\\d+\\.\\d+)-slim"
+      ],
+      "depNameTemplate": "python",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:(?<major>\\d+)\\.(?<minor>\\d+)"
+    }
+  ]
+}

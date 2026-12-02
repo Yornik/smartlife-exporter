@@ -1,0 +1,4 @@
+# Runtime only: they are what ships in the image.
+# Renovate updates these pins; deps: releases ship a patch.
+tinytuya==1.21.2
+prometheus-client==0.26.0

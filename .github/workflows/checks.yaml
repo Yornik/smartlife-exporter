@@ -1,0 +1,167 @@
+name: checks
+
+# The jobs a change has to pass. They live in their own workflow so both
+# release paths can list them in `needs`: ci.yaml calls this on every
+# pull request and push, release-please.yaml before it publishes an
+# image, so a release can never be built from a commit whose checks are
+# red.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # Keep in step with the Dockerfile's python tag, or CI tests a
+  # different interpreter from the one that ships. Renovate moves both
+  # together.
+  PYTHON_VERSION: '3.15'
+  # renovate: datasource=github-releases depName=prometheus/prometheus
+  PROMETHEUS_VERSION: v3.16.0
+  IMAGE: smartlife-exporter
+
+# Every action is pinned to a commit digest, not a tag: a tag is
+# mutable and whoever can move it can run arbitrary code with this
+# workflow's token. The trailing comment is the human-readable version,
+# and is the exact format Renovate reads and rewrites.
+
+jobs:
+  lint:
+    name: Lint (ruff, actionlint, hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check --output-format=github .
+      - run: ruff format --check .
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: hadolint
+        run: docker run --rm -i hadolint/hadolint:v2.15.1 < Dockerfile
+
+  test:
+    name: Test (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      # No coverage floor on purpose: a threshold fails the day someone
+      # adds untestable wiring. The total goes in the run summary so a
+      # drop is seen. pipefail: the default shell has none, and tee
+      # would hide a failed test.
+      - run: |
+          set -o pipefail
+          pytest --cov=smartlife_exporter --cov-report=term-missing:skip-covered | tee pytest.out
+        env:
+          PYTHONPATH: src
+      - name: Record the coverage total
+        run: grep '^TOTAL' pytest.out >> "$GITHUB_STEP_SUMMARY"
+
+  dashboard:
+    name: Dashboard and metric names (promtool)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      # The pytest suite checks the mapped state. This runs each
+      # dashboard query through Prometheus' own parser, which catches
+      # the typo pytest cannot: a query Grafana would show empty.
+      - name: Install promtool
+        run: |
+          set -euo pipefail
+          v="${PROMETHEUS_VERSION#v}"
+          curl -fsSL "https://github.com/prometheus/prometheus/releases/download/${PROMETHEUS_VERSION}/prometheus-${v}.linux-amd64.tar.gz" \
+            | tar xz --strip-components=1 -C /usr/local/bin "prometheus-${v}.linux-amd64/promtool"
+      - name: Check every dashboard query
+        run: |
+          python3 scripts/dashboard_rules.py dashboards/smartlife.json > /tmp/dashboard-rules.json
+          promtool check rules /tmp/dashboard-rules.json
+      # Every name, type, unit suffix and help text the exporter
+      # serves, against Prometheus' naming rules.
+      - name: Check every metric name
+        run: |
+          set -o pipefail
+          python scripts/sample_exposition.py | promtool check metrics
+
+  audit:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Only the runtime requirements: they are what ships in the image.
+      - run: pip install pip-audit==2.10.1
+      - run: pip-audit --strict -r requirements.txt
+
+  image:
+    name: Build image and smoke-test it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Runs the image the way the cluster does (read-only root, uid
+      # 65532) against a device address nothing listens on. A healthy
+      # image starts, serves /metrics and /healthz, reports the failed
+      # poll instead of crashing, and answers 503 on /readyz.
+      - name: Smoke test
+        env:
+          TUYA_DEVICES_JSON: '[{"name":"ci","id":"ci-device","ip":"127.0.0.1","version":"3.4"}]'
+          TUYA_KEYS_JSON: '{"ci-device":"0123456789abcdef"}'
+          POLL_SECONDS: '2'
+        run: |
+          set -euo pipefail
+          docker run -d --name exporter --read-only --cap-drop ALL -p 9125:8080 \
+            -e TUYA_DEVICES_JSON -e TUYA_KEYS_JSON -e POLL_SECONDS \
+            ${{ env.IMAGE }}:ci
+          # Wait for the first completed poll. scrape_duration proves a
+          # poll pass ran; scrape_success 0 proves it failed cleanly.
+          failed='^smartlife_ac_scrape_success\{unit="ci"\} 0\.0'
+          polled='^smartlife_ac_scrape_duration_seconds\{unit="ci"\}'
+          for _ in $(seq 1 90); do
+            if curl -fsS localhost:9125/metrics > metrics.txt \
+              && grep -Eq "$polled" metrics.txt \
+              && grep -Eq "$failed" metrics.txt; then break; fi
+            sleep 1
+          done
+          docker logs exporter
+          grep -Eq "$polled" metrics.txt
+          grep -Eq "$failed" metrics.txt
+          test "$(curl -fsS localhost:9125/healthz)" = ok
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:9125/readyz)" = 503
+          test "$(docker inspect -f '{{.State.Running}}' exporter)" = true
+          test "$(docker exec exporter id -u)" = 65532
