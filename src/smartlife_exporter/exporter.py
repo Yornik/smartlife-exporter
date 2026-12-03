@@ -12,6 +12,7 @@ import logging
 import os
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -153,6 +154,11 @@ class Metrics:
             "Duration of the last poll.",
             ["unit"],
         )
+        self.backoff = gauge(
+            "smartlife_ac_poll_backoff_seconds",
+            "Wait before the next poll attempt after consecutive failures.",
+            ["unit"],
+        )
         self.last_success = gauge(
             "smartlife_ac_last_success_timestamp_seconds",
             "Unix time of the last successful poll.",
@@ -171,6 +177,8 @@ class Poller:
         dp_map: dict[str, int] | None = None,
         mode_enum: dict[str, str] | None = None,
         fan_enum: dict[str, str] | None = None,
+        backoff_cap_seconds: float = 600.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.devices = devices
         self.metrics = metrics
@@ -178,6 +186,14 @@ class Poller:
         self.dp_map = dict(dp_map or DEFAULT_DP_MAP)
         self.mode_enum = dict(mode_enum or DEFAULT_MODE_ENUM)
         self.fan_enum = dict(fan_enum or DEFAULT_FAN_ENUM)
+        self.backoff_cap_seconds = backoff_cap_seconds
+        self.clock = clock
+        # Per unit: consecutive failures and the time before which the
+        # unit is not polled again. A Tuya 3.4 module that refuses new
+        # local sessions recovers only when the connection attempts
+        # stop, so the wait grows on every further failure.
+        self._failures: dict[str, int] = {}
+        self._next_attempt: dict[str, float] = {}
         # device_id -> open tinytuya device. A Tuya unit accepts one
         # local TCP connection, so the socket is kept open between
         # polls and dropped only on failure.
@@ -224,6 +240,7 @@ class Poller:
             LOG.warning("poll of %s failed: %s", cfg.name, exc)
             self._drop_client(cfg)
             self.metrics.scrape_success.labels(unit=cfg.name).set(0)
+            self._record_failure(cfg)
             return False
         finally:
             elapsed = time.monotonic() - started
@@ -233,7 +250,30 @@ class Poller:
         self._publish(cfg.name, dps)
         self.metrics.scrape_success.labels(unit=cfg.name).set(1)
         self.metrics.last_success.labels(unit=cfg.name).set(time.time())
+        self._record_success(cfg)
         return True
+
+    def _record_failure(self, cfg: DeviceConfig) -> None:
+        """Count the failure and set the wait before the next attempt.
+
+        The first failure keeps the normal cadence: one failed poll is a
+        transient, for example the phone app holding the local socket.
+        Every further consecutive failure doubles the wait, up to the
+        cap, so a wedged module gets quiet time to recover.
+        """
+        failures = self._failures.get(cfg.device_id, 0) + 1
+        self._failures[cfg.device_id] = failures
+        delay = min(
+            self.poll_seconds * 2 ** (failures - 1), self.backoff_cap_seconds
+        )
+        self._next_attempt[cfg.device_id] = self.clock() + delay
+        self.metrics.backoff.labels(unit=cfg.name).set(delay)
+
+    def _record_success(self, cfg: DeviceConfig) -> None:
+        """Clear the failure state, so the next cycle polls at once."""
+        self._failures.pop(cfg.device_id, None)
+        self._next_attempt.pop(cfg.device_id, None)
+        self.metrics.backoff.labels(unit=cfg.name).set(0)
 
     def _publish(self, unit: str, dps: dict[str, Any]) -> None:
         for raw_dp, value in dps.items():
@@ -286,8 +326,11 @@ class Poller:
     # -- loop ------------------------------------------------------------
 
     def poll_all(self) -> None:
-        """One pass over every device."""
+        """One pass over every device, skipping units in backoff."""
+        now = self.clock()
         for cfg in self.devices:
+            if now < self._next_attempt.get(cfg.device_id, 0.0):
+                continue
             self.poll_device(cfg)
 
     def start(self) -> None:
@@ -356,6 +399,11 @@ class _Handler(BaseHTTPRequestHandler):
         LOG.debug(format, *args)
 
 
+def load_backoff_cap() -> float:
+    """Read the longest wait between poll attempts of one unit."""
+    return float(os.environ.get("TUYA_BACKOFF_MAX_SECONDS", "600"))
+
+
 def load_overrides() -> tuple[
     dict[str, int] | None, dict[str, str] | None, dict[str, str] | None
 ]:
@@ -418,6 +466,7 @@ def main() -> None:
         dp_map=dp_map,
         mode_enum=mode_enum,
         fan_enum=fan_enum,
+        backoff_cap_seconds=load_backoff_cap(),
     )
     # The first poll runs inside the thread: the port binds at once,
     # even when every device is slow or unreachable.
