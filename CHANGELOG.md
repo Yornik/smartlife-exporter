@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/Yornik/smartlife-exporter/compare/v1.1.0...v1.1.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* run ruff format on the backoff expression ([77f7ebf](https://github.com/Yornik/smartlife-exporter/commit/77f7ebfbaf44b7ff9d709484c3d7b04be25a2009ae1271928fcf8c6c864e5fe2))
+* run ruff format on the backoff expression ([dd95882](https://github.com/Yornik/smartlife-exporter/commit/dd95882fedd41091a71bd0e6f5780485ae9d3aa62d1e679f5bc24b676c0e8374))
+
 ## [1.1.0](https://github.com/Yornik/smartlife-exporter/compare/v1.0.1...v1.1.0) (2026-12-03)
 
 
