@@ -31,6 +31,8 @@ The exporter uses `tinytuya`. It supports Tuya protocol 3.1 through 3.5.
 
 A Tuya device holds one local TCP connection. The exporter keeps its socket open between polls. It drops the socket on failure and reconnects on the next poll. A phone app on the same network can take the socket for a short time. The exporter then marks the unit down and recovers on the next poll.
 
+Consecutive failures of one unit stretch the poll wait: 30, 60, 120 seconds, and so on up to `TUYA_BACKOFF_MAX_SECONDS`. A Tuya 3.4 module can refuse every new local session after a network hiccup. It recovers on its own only when the connection attempts stop. The long wait gives it that quiet time. A successful poll resets the wait at once.
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -38,6 +40,7 @@ A Tuya device holds one local TCP connection. The exporter keeps its socket open
 | `TUYA_DEVICES_JSON` | required | JSON array. One object per device: `name`, `id`, `ip`, `version`. |
 | `TUYA_KEYS_JSON` | required | JSON object. Device id to local key. Keep this value secret. |
 | `POLL_SECONDS` | `30` | Seconds between polls. |
+| `TUYA_BACKOFF_MAX_SECONDS` | `600` | Longest wait between poll attempts of one unit after consecutive failures. |
 | `PORT` | `8080` | HTTP port. |
 | `STALE_AFTER_SECONDS` | `2 * POLL_SECONDS + 10` | `/readyz` returns 503 when no device answered within this window. |
 | `TUYA_DP_JSON` | see below | JSON object. Maps metric names to datapoint ids. |
@@ -74,6 +77,7 @@ Example `TUYA_KEYS_JSON`:
 | `smartlife_ac_dp_string` | String datapoint. The seen value holds 1. |
 | `smartlife_ac_scrape_success` | 1 when the last poll succeeded. |
 | `smartlife_ac_scrape_duration_seconds` | Duration of the last poll. |
+| `smartlife_ac_poll_backoff_seconds` | Wait before the next poll attempt after consecutive failures. 0 when healthy. |
 | `smartlife_ac_last_success_timestamp_seconds` | Unix time of the last successful poll. |
 
 The Grafana dashboard in `dashboards/` uses these metrics. CI parses every dashboard query with promtool. A combined dashboard, **Home Climate**, also shows the airco next to the IKEA DIRIGERA air quality: see [Yornik/dirigera-grafana-dashboard](https://github.com/Yornik/dirigera-grafana-dashboard).
