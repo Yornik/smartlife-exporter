@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/Yornik/smartlife-exporter/compare/v1.0.1...v1.1.0) (2026-12-03)
+
+
+### Features
+
+* back off the poll of a unit after consecutive failures ([8d2ade3](https://github.com/Yornik/smartlife-exporter/commit/8d2ade3f4c88b87712a8630428f6df5d778534434716852ad9ac53b25c84c29a))
+* back off the poll of a unit after consecutive failures ([bd2ec3d](https://github.com/Yornik/smartlife-exporter/commit/bd2ec3d3dd771739c2183b6a4f0e7e74f84ce0732f952873dbc2e0bbda6ee764))
+
 ## [1.0.1](https://github.com/Yornik/smartlife-exporter/compare/v1.0.0...v1.0.1) (2026-12-02)
 
 
