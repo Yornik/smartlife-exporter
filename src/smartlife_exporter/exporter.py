@@ -263,9 +263,7 @@ class Poller:
         """
         failures = self._failures.get(cfg.device_id, 0) + 1
         self._failures[cfg.device_id] = failures
-        delay = min(
-            self.poll_seconds * 2 ** (failures - 1), self.backoff_cap_seconds
-        )
+        delay = min(self.poll_seconds * 2 ** (failures - 1), self.backoff_cap_seconds)
         self._next_attempt[cfg.device_id] = self.clock() + delay
         self.metrics.backoff.labels(unit=cfg.name).set(delay)
 
